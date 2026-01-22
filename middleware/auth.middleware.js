@@ -1,5 +1,5 @@
 const jwt = require("jsonwebtoken");
-const Users = require("../models/users.model.js");
+const Users = require("../models/users.js");
 
 module.exports = async (req, res, next) => {
     try {
