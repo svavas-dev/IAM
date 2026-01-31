@@ -88,7 +88,14 @@ const teamsprofile = sequelize.define(
         yearofpassing:{
                 type: datatypes.INTEGER,
                 allowNull: false
-        }
+        },
+          about: datatypes.TEXT,
+  skills: datatypes.JSON,
+  links: datatypes.JSON,
+  profilePhoto: datatypes.STRING,
+
+
+
     },);
 module.exports = teamsprofile;
         

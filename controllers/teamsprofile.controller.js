@@ -162,48 +162,77 @@ const getUsersByUsername = async (req, res) => {
     return res.status(500).json({ message: "Internal server error" });
   }
 };
-const getUserPreviewById = async (req, res) => {
-  try {
-    const { id } = req.params;
 
-    const profile = await TeamsProfile.findOne({
-      where: { userId: id },
-      include: [
-        {
-          model: Users,
-          attributes: ["id", "role"],
-          where: { isActive: true },
-        },
-      ],
-      attributes: [
-        "username",
-        "Firstname",
-        "lastname",
-        "institute",
-      ],
+
+const getMyProfile = async (req, res) => {
+  const profile = await TeamsProfile.findOne({
+    where: { userId: req.user.id }
+  });
+  res.json(profile);
+};
+
+const getProfileByUserId = async (req, res) => {
+  const { userId } = req.params;
+
+  const profile = await TeamsProfile.findOne({ where: { userId } });
+
+  if (!profile) return res.status(404).json({ message: "Profile not found" });
+
+  res.json(profile);
+};
+const updateMyProfile = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    // 🔍 Check if profile exists
+    const existingProfile = await TeamsProfile.findOne({
+      where: { userId }
     });
 
-    if (!profile) {
-      return res.status(404).json({ message: "User not found" });
+    if (!existingProfile) {
+      return res.status(404).json({
+        success: false,
+        message: "Profile not found"
+      });
     }
 
+    // ✏️ Update profile
+    await existingProfile.update(req.body);
+
+    // 📦 Send proper structured response
     return res.status(200).json({
-      id,
-      username: profile.username,
-      firstname: profile.Firstname,
-      lastname: profile.lastname,
-      institute: profile.institute,
-      role: profile.User.role,
+      success: true,
+      message: "Profile updated",
+      data: existingProfile
     });
 
-  } catch (err) {
-    console.error("Error fetching user preview:", err);
-    return res.status(500).json({ message: "Internal server error" });
+  } catch (error) {
+    console.error("Update profile error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error"
+    });
   }
 };
+
+const searchUsers = async (req, res) => {
+  const { username } = req.query;
+
+  const users = await TeamsProfile.findAll({
+    where: {
+      username: { [Op.like]: `%${username}%` }
+    }
+  });
+
+  res.json({ users });
+};
+
 
 module.exports = {
   registerTeam,
   getUsersByUsername,
-  getUserPreviewById,
+  getMyProfile,
+  getProfileByUserId,
+  updateMyProfile,
+  searchUsers
 };

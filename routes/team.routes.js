@@ -4,8 +4,12 @@ const router = express.Router();
 const auth = require("../middleware/auth.middleware");
 
 const {
+  updateMyProfile,
+  getMyProfile,
   getUsersByUsername,
-  getUserPreviewById,
+  searchUsers,
+  getProfileByUserId
+
 } = require("../controllers/teamsprofile.controller");
 
 /**
@@ -18,6 +22,10 @@ router.get("/users/search", auth, getUsersByUsername);
  * 👤 Get profile card preview by userId
  * Example: GET /users/123/preview
  */
-router.get("/users/:id/preview", auth, getUserPreviewById);
+router.get("/profile/me", auth, getMyProfile);
+router.put("/profile/me", auth, updateMyProfile);
+router.get("/profile/:userId", auth, getProfileByUserId);
+router.get("/users/search", auth, searchUsers);
+
 
 module.exports = router;
