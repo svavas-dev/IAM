@@ -133,8 +133,10 @@ const getUsersByUsername = async (req, res) => {
       include: [
         {
           model: Users,
+          as: "user",
           attributes: ["id"],
-          where: { isActive: true },
+          // where: { isActive: true },
+          required: true,
         },
       ],
       attributes: [
@@ -146,14 +148,17 @@ const getUsersByUsername = async (req, res) => {
       limit: 10,
     });
 
-    const users = profiles.map(p => ({
-      id: p.User.id,
-      username: p.username,
-      firstname: p.Firstname,
-      lastname: p.lastname,
-      institute: p.institute,
-      role: p.User.role,
-    }));
+
+const users = profiles
+  .filter(p => p.user)
+  .map(p => ({
+    id: p.user.id,
+    username: p.username,
+    firstname: p.Firstname,
+    lastname: p.lastname,
+    institute: p.institute,
+    role: p.user.role,
+  }));
 
     return res.status(200).json({ users });
 
