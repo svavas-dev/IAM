@@ -8,8 +8,8 @@ const {
   getMyProfile,
   getUsersByUsername,
   searchUsers,
-  getProfileByUserId
-
+  getProfileByUserId,
+getUsersByIds
 } = require("../controllers/teamsprofile.controller");
 
 /**
@@ -26,6 +26,7 @@ router.get("/profile/me", auth, getMyProfile);
 router.put("/profile/me", auth, updateMyProfile);
 router.get("/profile/:userId", auth, getProfileByUserId);
 router.get("/users/search", auth, searchUsers);
+router.post("/users/bulk", auth, getUsersByIds);
 
 
 module.exports = router;

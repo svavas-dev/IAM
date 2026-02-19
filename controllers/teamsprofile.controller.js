@@ -231,6 +231,43 @@ const searchUsers = async (req, res) => {
 
   res.json({ users });
 };
+const getUsersByIds = async (req, res) => {
+  try {
+    const { userIds } = req.body;
+
+    if (!userIds || !Array.isArray(userIds)) {
+      return res.status(400).json({
+        success: false,
+        message: "userIds array required",
+      });
+    }
+
+    const users = await TeamsProfile.findAll({
+      where: {
+        userId: userIds,
+      },
+      attributes: ["userId", "Firstname",  "lastname"],
+    });
+
+    const formatted = users.map((u) => ({
+      userId: u.userId,
+      name: [u.Firstname, u.middlename, u.lastname]
+        .filter(Boolean)
+        .join(" "),
+    }));
+
+    return res.json({
+      success: true,
+      data: formatted,
+    });
+
+  } catch (err) {
+    return res.status(500).json({
+      success: false,
+      message: err.message,
+    });
+  }
+};
 
 
 module.exports = {
@@ -239,5 +276,6 @@ module.exports = {
   getMyProfile,
   getProfileByUserId,
   updateMyProfile,
-  searchUsers
+  searchUsers,
+  getUsersByIds
 };
