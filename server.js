@@ -23,6 +23,7 @@ const mentorsProfileRoutes = require("./routes/mentor.routes");
 // );
 
 app.use(express.json());
+app.set("trust proxy", 1);
 app.use(express.urlencoded({ extended: false }));
 app.use(morgan("combined", {
   stream: {
