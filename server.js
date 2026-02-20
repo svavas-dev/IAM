@@ -15,12 +15,12 @@ const mentorsProfileRoutes = require("./routes/mentor.routes");
 // Middlewares
 
 
-app.use(
-  cors({
-    origin: "http://localhost:5173", // frontend URL
-    credentials: true,               // allow cookies/auth
-  })
-);
+// app.use(
+//   cors({
+//     origin: "http://localhost:5173", // frontend URL
+//     credentials: true,               // allow cookies/auth
+//   })
+// );
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
