@@ -1,5 +1,6 @@
 const Users = require("./users");
 const teamsprofile = require("./teamsprofile");
+const OTP = require("./otp")
 // const mentorsprofile = require("./mentorsprofile");
 // const facultymentorsprofile = require("./facultymentorsprofile");
 
@@ -38,7 +39,8 @@ teamsprofile.belongsTo(Users, {
 
 module.exports = {
   Users,
-  teamsprofile
+  teamsprofile,
+  OTP
 //   mentorsprofile,
 //   facultymentorsprofile
 };

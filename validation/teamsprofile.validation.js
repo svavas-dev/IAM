@@ -14,28 +14,28 @@ username: Joi.string().alphanum().min(3).max(30).required(),
   addressline1: Joi.string().trim().max(100).allow(null, ""),
   addressline2: Joi.string().trim().max(100).allow(null, ""),
 
-  district: Joi.string().trim().required(),
-  city: Joi.string().trim().required(),
-  state: Joi.string().trim().required(),
-  country: Joi.string().trim().required(),
+  district: Joi.string().trim().optional(),
+  city: Joi.string().trim().optional(),
+  state: Joi.string().trim().optional(),
+  country: Joi.string().trim().optional(),
 
   pincode: Joi.string()
     .pattern(/^[0-9]{5,6}$/)
-    .required(),
+    .optional(),
 
-  gender: Joi.string().valid("MALE", "FEMALE", "OTHER").required(),
+  gender: Joi.string().valid("MALE", "FEMALE", "OTHER").optional(),
 
-  collegeid: Joi.string().trim().required(),
-  institute: Joi.string().trim().required(),
-  school: Joi.string().trim().required(),
-  course: Joi.string().trim().required(),
-  branch: Joi.string().trim().required(),
+  collegeid: Joi.string().trim().optional(),
+  institute: Joi.string().trim().optional(),
+  school: Joi.string().trim().optional(),
+  course: Joi.string().trim().optional(),
+  branch: Joi.string().trim().optional(),
 
   yearofpassing: Joi.number()
     .integer()
     .min(1900)
     .max(2100)
-    .required(),
+    .optional(),
 });
 
 module.exports = TeamSignupSchema;

@@ -170,12 +170,19 @@ const users = profiles
 
 
 const getMyProfile = async (req, res) => {
-  const profile = await TeamsProfile.findOne({
-    where: { userId: req.user.id }
-  });
-  res.json(profile);
-};
+  try {
+    const profile = await TeamsProfile.findOne({
+      where: { userId: req.user.id }
+    });
 
+    res.set("Cache-Control", "no-store");
+
+    res.status(200).json(profile);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+};
 const getProfileByUserId = async (req, res) => {
   const { userId } = req.params;
 
@@ -185,40 +192,84 @@ const getProfileByUserId = async (req, res) => {
 
   res.json(profile);
 };
+
+
 const updateMyProfile = async (req, res) => {
   try {
     const userId = req.user.id;
 
-    // 🔍 Check if profile exists
-    const existingProfile = await TeamsProfile.findOne({
-      where: { userId }
+    // Fields allowed to update
+    const allowedFields = [
+      "Firstname",
+      "middlename",
+      "lastname",
+      "username",
+      "country",
+      "pincode",
+      "gender",
+      "institute",
+      "course",
+      "yearofpassing",
+      "about",
+      "skills",
+      "links",
+      "profilePhoto",
+    ];
+
+    // Filter request body
+    const updateData = {};
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        updateData[field] = req.body[field];
+      }
+    }
+
+    // 🔍 Find profile
+    const profile = await TeamsProfile.findOne({
+      where: { userId },
     });
 
-    if (!existingProfile) {
+    if (!profile) {
       return res.status(404).json({
         success: false,
-        message: "Profile not found"
+        message: "Profile not found",
       });
     }
 
-    // ✏️ Update profile
-    await existingProfile.update(req.body);
+    // 🔎 Check username uniqueness
+    if (updateData.username) {
+      const existingUsername = await TeamsProfile.findOne({
+        where: { username: updateData.username },
+      });
 
-    // 📦 Send proper structured response
+      if (existingUsername && existingUsername.userId !== userId) {
+        return res.status(400).json({
+          success: false,
+          message: "Username already taken",
+        });
+      }
+    }
+
+    // ✏️ Update profile
+    await profile.update(updateData);
+
     return res.status(200).json({
       success: true,
-      message: "Profile updated",
-      data: existingProfile
+      message: "Profile updated successfully",
+      data: profile,
     });
 
   } catch (error) {
     console.error("Update profile error:", error);
+
     return res.status(500).json({
       success: false,
-      message: "Internal server error"
+      message: "Internal server error",
     });
   }
 };
+
+
 
 const searchUsers = async (req, res) => {
   const { username } = req.query;

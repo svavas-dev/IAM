@@ -31,63 +31,34 @@ const teamsprofile = sequelize.define(
         allowNull: true,
         unique: true,
         },
-        addressline1:{
-            type: datatypes.STRING,
-            allowNull: true,
-
-        },
-        addressline2:{
-            type: datatypes.STRING,
-            allowNull: true,
-        },
-        district:{
-               type: datatypes.STRING,
-            allowNull: false,
-
-        },
-        city:{
-               type: datatypes.STRING,
-            allowNull: false,
-        },
-        state:{
-               type: datatypes.STRING,
-            allowNull: false,
-        },
+  
+ 
         country:{
                 type: datatypes.STRING,
-            allowNull: false,
+            allowNull: true,
         },
         pincode:{
                 type: datatypes.STRING,
-            allowNull: false,
+            allowNull: true,
         },
         gender:{
                 type: datatypes.ENUM('MALE', 'FEMALE', 'OTHER'),
-            allowNull: false,
+            allowNull: true,
         },
-        collegeid:{
-                type: datatypes.STRING,
-            allowNull: false,
-        },
+    
         institute:{
                 type: datatypes.STRING,
-                allowNull: false
+                allowNull: true
         },
-        school:{
-                type: datatypes.STRING,
-                allowNull: false
-        },
+     
         course:{
                 type: datatypes.STRING,
-                allowNull: false
+                allowNull: true
         },
-        branch:{
-                type: datatypes.STRING,
-                allowNull: false
-        },
+   
         yearofpassing:{
                 type: datatypes.INTEGER,
-                allowNull: false
+                allowNull: true
         },
           about: datatypes.TEXT,
   skills: datatypes.JSON,
