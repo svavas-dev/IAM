@@ -10,7 +10,7 @@ username: Joi.string().alphanum().min(3).max(30).required(),
   Firstname: Joi.string().trim().min(2).max(50).required(),
   middlename: Joi.string().trim().max(50).allow(null, ""),
   lastname: Joi.string().trim().min(2).max(50).required(),
-
+//added lastname validation
   addressline1: Joi.string().trim().max(100).allow(null, ""),
   addressline2: Joi.string().trim().max(100).allow(null, ""),
 
