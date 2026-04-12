@@ -184,13 +184,27 @@ const getMyProfile = async (req, res) => {
   }
 };
 const getProfileByUserId = async (req, res) => {
-  const { userId } = req.params;
+  try {
+    const { userId } = req.params;
 
-  const profile = await TeamsProfile.findOne({ where: { userId } });
+    const [profile, user] = await Promise.all([
+      TeamsProfile.findOne({ where: { userId } }),
+      Users.findByPk(userId, { attributes: ["email"] }),
+    ]);
 
-  if (!profile) return res.status(404).json({ message: "Profile not found" });
+    if (!profile) {
+      return res.status(404).json({ message: "Profile not found" });
+    }
 
-  res.json(profile);
+    return res.json({
+      ...profile.toJSON(),
+      email: user?.email || null,
+    });
+
+  } catch (err) {
+    console.error("GET PROFILE ERROR:", err);
+    return res.status(500).json({ message: "Internal server error" });
+  }
 };
 
 
