@@ -74,7 +74,7 @@ sequelize
     console.log("✓ Database connected");
 
     // Sync DB schema with models
-    return sequelize.sync({ alter: true });
+  
   })
   .then(() => {
     const PORT = process.env.PORT || 5000;
