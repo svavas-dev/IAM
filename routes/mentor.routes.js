@@ -4,7 +4,7 @@ const router = express.Router();
 const authMiddleware = require("../middleware/auth.middleware");
 
 const mentorProfileController = require(
-  "../controller/mentorprofile.controller"
+  "../controllers/mentorsprofile.controller"
 );
 
 router.get(

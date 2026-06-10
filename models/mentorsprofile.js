@@ -26,10 +26,10 @@ const mentors_profile = sequelize.define(
             allowNull: false,
         },
 
-        addressline1: {
+        
 
 
-        },
+    
         city: {
             type: datatypes.STRING,
             allowNull: false,
