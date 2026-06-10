@@ -27,17 +27,7 @@ const mentors_profile = sequelize.define(
         },
 
         addressline1: {
-            type: datatypes.STRING,
-            allowNull: true,
 
-        },
-        addressline2: {
-            type: datatypes.STRING,
-            allowNull: true,
-        },
-        district: {
-            type: datatypes.STRING,
-            allowNull: false,
 
         },
         city: {
@@ -52,10 +42,7 @@ const mentors_profile = sequelize.define(
             type: datatypes.STRING,
             allowNull: false,
         },
-        pincode: {
-            type: datatypes.STRING,
-            allowNull: false,
-        },
+ 
         gender: {
             type: datatypes.ENUM('MALE', 'FEMALE', 'OTHER'),
             allowNull: false,

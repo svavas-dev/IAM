@@ -1,103 +1,194 @@
-const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
 const Users = require("../models/users");
-const mentors_profile = require("../models/mentorsprofile");
-const mentorProfileSchema = require("../validation/mentorprofile_validation");
-const sequelize = require("../config/db");
+const MentorsProfile = require("../models/mentorsprofile");
 
-const registerMentor = async (req, res) => {
-    const t = await sequelize.transaction();
+/* ============================================
+   GET MY PROFILE
+============================================ */
 
-    try {
-        // -------- Step 1: Validate request body --------
-        const { error } = mentorProfileSchema(req.body);
-        if (error) {
-            return res.status(400).json({
-                message: "Validation Failed",
-                errors: error.details.map((d) => d.message),
-            });
-        }
+const getMyProfile = async (req, res) => {
+  try {
+    const userId = req.user.id;
 
-        const { email, phone, password } = req.body;
+    const [profile, user] = await Promise.all([
+      MentorsProfile.findOne({
+        where: { userId }
+      }),
 
-        // -------- Step 2: Check if user already exists --------
-        const existingUser = await Users.findOne({ where: { email } });
-        if (existingUser) {
-            return res.status(400).json({ message: "User already exists" });
-        }
+      Users.findByPk(userId, {
+        attributes: ["email"]
+      })
+    ]);
 
-        // -------- Step 3: Hash password --------
-        const hashedPassword = await bcrypt.hash(password, 10);
+    if (!profile) {
+      return res.status(200).json({
+        email: user?.email || null,
 
-        // -------- Step 4: Create User --------
-        const newUser = await Users.create(
-            {
-                email,
-                phone,
-                password: hashedPassword,
-                role: "MENTOR",
-                isActive: true,
-            },
-            { transaction: t }
-        );
+        Firstname: null,
+        middlename: null,
+        lastname: null,
 
-        // -------- Step 5: Create Profile --------
-        await mentors_profile.create(
-            {
-                userId: newUser.id,
-                Firstname: req.body.Firstname,
-                middlename: req.body.middlename,
-                lastname: req.body.lastname,
+        city: null,
+        state: null,
+        country: null,
 
-                addressline1: req.body.addressline1,
-                addressline2: req.body.addressline2,
+        gender: null,
 
-                district: req.body.district,
-                city: req.body.city,
-                state: req.body.state,
-                country: req.body.country,
-                pincode: req.body.pincode,
+        organization: null,
+        designation: null,
 
-                gender: req.body.gender,
+        entrpreneurhsip_exp: null,
 
-                organization: req.body.organization,
-                designation: req.body.designation,
-                entrpreneurhsip_exp: req.body.entrpreneurhsip_exp,
-                area_of_expertise: req.body.area_of_expertise,
-                yearsofexperience: req.body.yearsofexperience,
+        area_of_expertise: null,
 
-
-            },
-            { transaction: t }
-        );
-
-        // -------- Step 6: Commit transaction --------
-        await t.commit();
-
-        // -------- Step 7: Create JWT token --------
-        const token = jwt.sign(
-            { id: newUser.id, role: newUser.role },
-            process.env.JWT_SECRET,
-            { expiresIn: "7d" }
-        );
-
-        return res.status(201).json({
-            message: "Mentor registered successfully",
-            token,
-            user: {
-                id: newUser.id,
-                email: newUser.email,
-                phone: newUser.phone,
-                role: newUser.role,
-            },
-        });
-    } catch (err) {
-        await t.rollback();
-        console.error("Registration error:", err);
-        res.status(500).json({ message: "Internal Server Error" });
+        yearsofexperience: null
+      });
     }
+
+    return res.status(200).json({
+      email: user?.email || null,
+      ...profile.toJSON()
+    });
+
+  } catch (err) {
+    console.error("Get mentor profile error:", err);
+
+    return res.status(500).json({
+      message: "Internal server error"
+    });
+  }
+};
+
+/* ============================================
+   GET PROFILE BY USER ID
+============================================ */
+
+const getProfileByUserId = async (req, res) => {
+  try {
+
+    const { userId } = req.params;
+
+    const [profile, user] = await Promise.all([
+      MentorsProfile.findOne({
+        where: { userId }
+      }),
+
+      Users.findByPk(userId, {
+        attributes: ["email"]
+      })
+    ]);
+
+    if (!profile) {
+      return res.status(404).json({
+        message: "Profile not found"
+      });
+    }
+
+    return res.status(200).json({
+      email: user?.email || null,
+      ...profile.toJSON()
+    });
+
+  } catch (err) {
+
+    console.error(
+      "Get mentor profile by userId error:",
+      err
+    );
+
+    return res.status(500).json({
+      message: "Internal server error"
+    });
+  }
+};
+
+/* ============================================
+   CREATE / UPDATE MY PROFILE
+============================================ */
+
+const updateMyProfile = async (req, res) => {
+  try {
+
+    const userId = req.user.id;
+
+    const allowedFields = [
+      "Firstname",
+      "middlename",
+      "lastname",
+
+      "city",
+      "state",
+      "country",
+
+      "gender",
+
+      "organization",
+      "designation",
+
+      "entrpreneurhsip_exp",
+
+      "area_of_expertise",
+
+      "yearsofexperience",
+    ];
+
+    const updateData = {};
+
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        updateData[field] = req.body[field];
+      }
+    }
+
+    let profile = await MentorsProfile.findOne({
+      where: { userId }
+    });
+
+    /* --------------------------------------------
+       FIRST TIME PROFILE CREATION
+    --------------------------------------------- */
+
+    if (!profile) {
+
+      profile = await MentorsProfile.create({
+        userId,
+        ...updateData
+      });
+
+      return res.status(201).json({
+        success: true,
+        message: "Mentor profile created successfully",
+        data: profile
+      });
+    }
+
+    /* --------------------------------------------
+       UPDATE EXISTING PROFILE
+    --------------------------------------------- */
+
+    await profile.update(updateData);
+
+    return res.status(200).json({
+      success: true,
+      message: "Mentor profile updated successfully",
+      data: profile
+    });
+
+  } catch (err) {
+
+    console.error(
+      "Update mentor profile error:",
+      err
+    );
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error"
+    });
+  }
 };
 
 module.exports = {
-    registerMentor,
+  getMyProfile,
+  getProfileByUserId,
+  updateMyProfile
 };
