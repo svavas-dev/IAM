@@ -1,4 +1,4 @@
-const { Users, teamsprofile, OTP } = require("../models");
+const { Users, teamsprofile, OTP, EnterpriseMembership } = require("../models");
 const { generateToken } = require("../utils/jwt");
 const { Op } = require("sequelize");
 const nodemailer = require("nodemailer");
@@ -88,9 +88,7 @@ await transporter.sendMail({
 },
 
 verifyOTP: async (req, res) => {
-
   try {
-
     const { loginId, otp } = req.body;
 
     let user = await Users.findOne({
@@ -104,6 +102,7 @@ verifyOTP: async (req, res) => {
       ]
     });
 
+    // If not found by email, search by username
     if (!user) {
       const profile = await teamsprofile.findOne({
         where: { username: loginId }
@@ -122,7 +121,9 @@ verifyOTP: async (req, res) => {
       }
     }
 
-    if (!user) return res.status(404).json({ message: "User not found" });
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
 
     const otpRecord = await OTP.findOne({
       where: {
@@ -132,21 +133,30 @@ verifyOTP: async (req, res) => {
       order: [["createdAt", "DESC"]]
     });
 
-    if (!otpRecord)
+    if (!otpRecord) {
       return res.status(400).json({ message: "Invalid OTP" });
+    }
 
-    if (new Date() > otpRecord.expiresAt)
+    if (new Date() > otpRecord.expiresAt) {
       return res.status(400).json({ message: "OTP expired" });
+    }
+
+    // Fetch active enterprise memberships
+    const memberships = await EnterpriseMembership.findAll({
+      where: {
+        userId: user.id,
+        status: "ACTIVE"
+      },
+      attributes: ["enterpriseId"]
+    });
+
+    const token = generateToken(user, memberships);
 
     let name = null;
-    let role = null;
 
     if (user.teamProfile) {
       name = `${user.teamProfile.Firstname} ${user.teamProfile.lastname}`;
-      role = "team";
     }
-
-    const token = generateToken(user);
 
     return res.json({
       success: true,
@@ -155,13 +165,15 @@ verifyOTP: async (req, res) => {
         id: user.id,
         email: user.email,
         name,
-        role
+        enterprises: memberships.map((m) => ({
+          enterpriseId: m.enterpriseId
+        }))
       }
     });
 
   } catch (err) {
     console.error("OTP VERIFY ERROR:", err);
-    res.status(500).json({ message: "Server error" });
+    return res.status(500).json({ message: "Server error" });
   }
 },
 

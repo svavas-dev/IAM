@@ -1,10 +1,12 @@
 const Users = require("./users");
 const teamsprofile = require("./teamsprofile");
-const OTP = require("./otp")
-// const mentorsprofile = require("./mentorsprofile");
-// const facultymentorsprofile = require("./facultymentorsprofile");
+const OTP = require("./otp");
+const EnterpriseMembership = require("./memberships");
 
-// Teams
+// =========================
+// Team Profile
+// =========================
+
 Users.hasOne(teamsprofile, {
   foreignKey: "userId",
   as: "teamProfile"
@@ -15,32 +17,27 @@ teamsprofile.belongsTo(Users, {
   as: "user"
 });
 
-// // Mentors
-// Users.hasOne(mentorsprofile, {
-//   foreignKey: "userId",
-//   as: "mentorProfile"
-// });
+// =========================
+// Enterprise Memberships
+// =========================
 
-// mentorsprofile.belongsTo(Users, {
-//   foreignKey: "userId",
-//   as: "user"
-// });
+Users.hasMany(EnterpriseMembership, {
+  foreignKey: "userId",
+  as: "memberships"
+});
 
-// // Faculty Mentors
-// Users.hasOne(facultymentorsprofile, {
-//   foreignKey: "userId",
-//   as: "facultyMentorProfile"
-// });
+EnterpriseMembership.belongsTo(Users, {
+  foreignKey: "userId",
+  as: "user"
+});
 
-// facultymentorsprofile.belongsTo(Users, {
-//   foreignKey: "userId",
-//   as: "user"
-// });
+// =========================
+// Exports
+// =========================
 
 module.exports = {
   Users,
   teamsprofile,
-  OTP
-//   mentorsprofile,
-//   facultymentorsprofile
+  OTP,
+  EnterpriseMembership
 };
