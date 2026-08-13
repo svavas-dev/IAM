@@ -142,8 +142,8 @@ app.use((err, req, res, next) => {
     console.log("✓ Database connected");
 
     // Development only
-    await sequelize.sync({ alter: true });
-    console.log("✓ Models synced");
+    // await sequelize.sync({ alter: true });
+    // console.log("✓ Models synced");
 
     const PORT = process.env.PORT || 3000;
 

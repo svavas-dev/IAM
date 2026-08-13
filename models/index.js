@@ -2,6 +2,7 @@ const Users = require("./users");
 const teamsprofile = require("./teamsprofile");
 const OTP = require("./otp");
 const EnterpriseMembership = require("./memberships");
+const EventMembership = require("./event_memberships");
 
 // =========================
 // Team Profile
@@ -32,6 +33,20 @@ EnterpriseMembership.belongsTo(Users, {
 });
 
 // =========================
+// Event Memberships
+// =========================
+
+Users.hasMany(EventMembership, {
+  foreignKey: "userId",
+  as: "eventMemberships"
+});
+
+EventMembership.belongsTo(Users, {
+  foreignKey: "userId",
+  as: "user"
+});
+
+// =========================
 // Exports
 // =========================
 
@@ -39,5 +54,6 @@ module.exports = {
   Users,
   teamsprofile,
   OTP,
-  EnterpriseMembership
+  EnterpriseMembership,
+  EventMembership
 };
