@@ -8,14 +8,21 @@ const sequelize = require("../config/db");
 
 const registerTeam = async (req, res) => {
   const transaction = await sequelize.transaction();
-console.log("HIT registerTeam");
-console.log("REQ BODY:", req.body);
+  console.log("HIT registerTeam");
+  console.log("REQ BODY:", req.body);
+
+  // Normalize case for firstname/Firstname and lastname/Lastname
+  if (req.body.firstname && !req.body.Firstname) req.body.Firstname = req.body.firstname;
+  if (!req.body.firstname && req.body.Firstname) req.body.firstname = req.body.Firstname;
+  if (req.body.Lastname && !req.body.lastname) req.body.lastname = req.body.Lastname;
+  if (!req.body.lastname && req.body.Lastname) req.body.Lastname = req.body.lastname;
 
   try {
     // ---------- 1. Validate request ----------
     const { error } = TeamSignupSchema.validate(req.body);
     if (error) {
-        console.log("Validation error:", error.details);
+      console.log("Validation error:", error.details);
+      await transaction.rollback();
       return res.status(400).json({
         message: "Validation failed",
         errors: error.details.map(d => d.message),
@@ -29,19 +36,23 @@ console.log("REQ BODY:", req.body);
       where: {
         [Op.or]: [{ email }],
       },
+      transaction,
     });
 
     if (existingUser) {
+      await transaction.rollback();
       return res.status(400).json({
         message: "User with this email or phone already exists",
       });
     }
 
- const existingUsername = await TeamsProfile.findOne({
+    const existingUsername = await TeamsProfile.findOne({
       where: { username },
+      transaction,
     });
 
     if (existingUsername) {
+      await transaction.rollback();
       return res.status(400).json({
         message: "Username already taken",
       });
@@ -65,27 +76,27 @@ console.log("REQ BODY:", req.body);
   {
     userId: newUser.id,
 
-    Firstname: req.body.Firstname,
-    middlename: req.body.middlename,
-    lastname: req.body.lastname,
+    Firstname: req.body.Firstname || req.body.firstname || 'User',
+    middlename: req.body.middlename || null,
+    lastname: req.body.lastname || req.body.Lastname || '',
     username,
-    addressline1: req.body.addressline1,
-    addressline2: req.body.addressline2,
+    addressline1: req.body.addressline1 || null,
+    addressline2: req.body.addressline2 || null,
 
-    district: req.body.district,
-    city: req.body.city,
-    state: req.body.state,
-    country: req.body.country,
-    pincode: req.body.pincode,
+    district: req.body.district || null,
+    city: req.body.city || null,
+    state: req.body.state || null,
+    country: req.body.country || null,
+    pincode: req.body.pincode || null,
 
-    gender: req.body.gender,
+    gender: req.body.gender || null,
 
-    collegeid: req.body.collegeid,
-    institute: req.body.institute,
-    school: req.body.school,
-    course: req.body.course,
-    branch: req.body.branch,
-    yearofpassing: req.body.yearofpassing,
+    collegeid: req.body.collegeid || null,
+    institute: req.body.institute || null,
+    school: req.body.school || null,
+    course: req.body.course || null,
+    branch: req.body.branch || null,
+    yearofpassing: req.body.yearofpassing || null,
   },
   { transaction }
 );
@@ -171,16 +182,20 @@ const users = profiles
 
 const getMyProfile = async (req, res) => {
   try {
+    const userId = req.user?.id || req.user?.userId;
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
     const profile = await TeamsProfile.findOne({
-      where: { userId: req.user.id }
+      where: { userId }
     });
 
     res.set("Cache-Control", "no-store");
 
-    res.status(200).json(profile);
+    return res.status(200).json(profile || { userId, Firstname: '', lastname: '', username: '' });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
+    console.error("getMyProfile error:", err);
+    return res.status(500).json({ message: "Server error" });
   }
 };
 const getProfileByUserId = async (req, res) => {
