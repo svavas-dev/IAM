@@ -8,8 +8,7 @@ const sequelize = require("../config/db");
 
 const registerTeam = async (req, res) => {
   const transaction = await sequelize.transaction();
-  console.log("HIT registerTeam");
-  console.log("REQ BODY:", req.body);
+  console.log("HIT registerTeam for:", req.body?.email || req.body?.teamname || "new team");
 
   // Normalize case for firstname/Firstname and lastname/Lastname
   if (req.body.firstname && !req.body.Firstname) req.body.Firstname = req.body.firstname;
