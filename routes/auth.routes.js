@@ -9,8 +9,10 @@ const authLimiter = require("../middleware/rateLimitter");
 // Pass the controller function directly
 router.post("/signup",  registerTeam);
 
+router.post("/login", authLimiter, authController.login);
+router.post("/forgot-password", authLimiter, authController.forgotPassword);
+router.post("/reset-password", authLimiter, authController.resetPassword);
 
-// router.post("/login", authLimiter, authController.login);
 router.post("/request-otp", authController.requestOTP);
 router.post("/verify-otp", authController.verifyOTP);
 router.post("/oauth-login", authController.oauthLogin);
