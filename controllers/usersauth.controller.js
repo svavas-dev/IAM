@@ -1,7 +1,25 @@
-const { Users, teamsprofile, OTP, EnterpriseMembership } = require("../models");
+const { Users, teamsprofile, OTP, PasswordResetLog, EnterpriseMembership } = require("../models");
+const sequelize = require("../config/db");
 const { generateToken } = require("../utils/jwt");
 const { Op } = require("sequelize");
 const nodemailer = require("nodemailer");
+
+async function ensurePasswordResetLogsTable() {
+  try {
+    await sequelize.query(`
+      CREATE TABLE IF NOT EXISTS \`password_reset_logs\` (
+        \`id\` INT AUTO_INCREMENT PRIMARY KEY,
+        \`userId\` VARCHAR(36) NOT NULL,
+        \`email\` VARCHAR(255) NOT NULL,
+        \`createdAt\` DATETIME DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_prl_user_created (\`userId\`, \`createdAt\`),
+        INDEX idx_prl_email_created (\`email\`, \`createdAt\`)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    `);
+  } catch (err) {
+    console.warn("Notice ensuring password_reset_logs table:", err);
+  }
+}
 
 module.exports = {
 
@@ -408,6 +426,7 @@ oauthLogin: async (req, res) => {
               <p style="font-size: 13px; color: #7A6B63; margin: 0 0 8px 0; text-align: center;">
                 This code will expire in <b>10 minutes</b>.
               </p>
+
               <p style="font-size: 13px; color: #9A8B83; margin: 16px 0 0 0; text-align: center;">
                 If you didn't request a password reset, you can safely ignore this email.
               </p>
@@ -421,7 +440,7 @@ oauthLogin: async (req, res) => {
 
       return res.json({
         success: true,
-        message: "Password reset code sent to your registered email"
+        message: "Password reset code sent to your registered email."
       });
 
     } catch (err) {

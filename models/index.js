@@ -1,6 +1,7 @@
 const Users = require("./users");
 const teamsprofile = require("./teamsprofile");
 const OTP = require("./otp");
+const PasswordResetLog = require("./passwordResetLog");
 const EnterpriseMembership = require("./memberships");
 const EventMembership = require("./event_memberships");
 
@@ -54,6 +55,7 @@ module.exports = {
   Users,
   teamsprofile,
   OTP,
+  PasswordResetLog,
   EnterpriseMembership,
   EventMembership
 };

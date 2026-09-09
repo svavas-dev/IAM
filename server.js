@@ -39,19 +39,40 @@ const mentorsProfileRoutes = require("./routes/mentor.routes");
 
 const allowedOrigins = [
   "http://localhost:5173",
+  "http://localhost:5174",
+  "http://localhost:5175",
   "https://sthitih.com",
-];
+  "https://events.sthitih.com",
+  process.env.CLIENT_URL,
+  process.env.FRONTEND_URL,
+].filter(Boolean);
 
 app.use(
   cors({
     origin(origin, callback) {
       if (!origin) return callback(null, true);
 
-      if (allowedOrigins.includes(origin)) {
+      if (
+        allowedOrigins.includes(origin) ||
+        /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)
+      ) {
         return callback(null, true);
       }
 
-      callback(new Error("Not allowed by CORS"));
+      try {
+        const url = new URL(origin);
+        if (
+          url.hostname === "sthitih.com" ||
+          url.hostname.endsWith(".sthitih.com") ||
+          url.hostname.endsWith(".pages.dev")
+        ) {
+          return callback(null, true);
+        }
+      } catch (e) {
+        // Invalid URL format
+      }
+
+      callback(null, false);
     },
     credentials: true,
   })
@@ -64,9 +85,16 @@ app.use(express.urlencoded({ extended: false }));
 app.set("trust proxy", 1);
 
 app.use(
-  morgan("combined", {
+  morgan(process.env.NODE_ENV === "production" ? "combined" : "dev", {
+    skip: (req, res) => process.env.NODE_ENV === "production" && res.statusCode < 400,
     stream: {
-      write: (message) => console.log(message.trim()),
+      write: (message) => {
+        if (process.env.NODE_ENV === "production") {
+          console.error(message.trim());
+        } else {
+          console.log(message.trim());
+        }
+      },
     },
   })
 );
@@ -105,10 +133,12 @@ const swaggerSpec = swaggerJsdoc(swaggerOptions);
 // =========================================================
 // API ROUTES
 // =========================================================
-app.use((req, res, next) => {
-  console.log("IAM:", req.method, req.originalUrl);
-  next();
-});
+if (process.env.NODE_ENV !== 'production') {
+  app.use((req, res, next) => {
+    console.log("IAM:", req.method, req.originalUrl);
+    next();
+  });
+}
 app.use("/api/auth", authRoutes);
 app.use("/auth", authRoutes);
 app.use("/api/teamsprofile", teamsProfileRoutes);
@@ -150,6 +180,12 @@ app.use((err, req, res, next) => {
 
     app.listen(PORT, () => {
       console.log(`IAM Service running on port ${PORT}`);
+      if (process.env.NODE_ENV === 'production') {
+        console.log = () => {};
+        console.info = () => {};
+        console.debug = () => {};
+        console.trace = () => {};
+      }
     });
 
   } catch (err) {
