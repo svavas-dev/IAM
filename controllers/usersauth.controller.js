@@ -21,6 +21,44 @@ async function ensurePasswordResetLogsTable() {
   }
 }
 
+function getIamTransporter() {
+  const host = process.env.SMTP_HOST;
+  const port = parseInt(process.env.SMTP_PORT || "587", 10);
+  const user = process.env.SMTP_USER || process.env.EMAIL;
+  const pass = process.env.SMTP_PASS || process.env.EMAIL_PASS;
+
+  if (!host && !user) {
+    return null;
+  }
+
+  if (host) {
+    return nodemailer.createTransport({
+      host,
+      port,
+      secure: port === 465,
+      auth: {
+        user,
+        pass
+      }
+    });
+  }
+
+  return nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user,
+      pass
+    }
+  });
+}
+
+function getIamFromAddress() {
+  const fromEmail = process.env.SMTP_FROM_EMAIL || process.env.EMAIL;
+  const fromName = process.env.SMTP_FROM_NAME || "STHITIH Auth (No-Reply)";
+  if (!fromEmail) return "";
+  return `"${fromName}" <${fromEmail}>`;
+}
+
 module.exports = {
 
 requestOTP: async (req, res) => {
@@ -72,28 +110,53 @@ requestOTP: async (req, res) => {
     });
 
     // Send email
-    const transporter = nodemailer.createTransport({
-      service: "gmail",
-      auth: {
-        user: process.env.EMAIL,
-        pass: process.env.EMAIL_PASS
-      }
-    });
+    const transporter = getIamTransporter();
+    const fromAddress = getIamFromAddress();
 
-await transporter.sendMail({
-  from: `"STHITIH Auth" <${process.env.EMAIL}>`,
-  to: user.email,
-  subject: "Your Login OTP",
-  html: `
-    <div style="font-family: Arial, sans-serif; padding:20px;">
-      <h2 style="color:#8B6949;">STHITIH Login Verification</h2>
-      <p>Your one-time login code is:</p>
-      <h1 style="letter-spacing:4px;">${otp}</h1>
-      <p>This code will expire in <b>5 minutes</b>.</p>
-      <p>If you didn't request this, you can ignore this email.</p>
-    </div>
-  `
-});
+    if (!transporter || !fromAddress) {
+      console.error("⚠️ [IAM-SMTP-CONFIG] SMTP credentials not configured in environment variables.");
+      return res.status(503).json({
+        success: false,
+        message: "Server is busy, please try again later."
+      });
+    }
+
+    try {
+      await transporter.sendMail({
+        from: fromAddress,
+        to: user.email,
+        subject: "Your Sthitih Login OTP Code",
+        html: `
+          <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 520px; margin: auto; border: 1px solid #E8DFD1; border-radius: 12px; background-color: #FAF8F5;">
+            <div style="text-align: center; margin-bottom: 20px;">
+              <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; font-weight: bold; background: #1B4332; color: #FFFFFF; padding: 3px 10px; border-radius: 20px;">
+                Authentication • No-Reply
+              </span>
+              <h2 style="color: #1B4332; margin: 12px 0 4px 0;">STHITIH Login Verification</h2>
+            </div>
+            <p style="color: #2D3748; font-size: 14px;">Your one-time login verification code is:</p>
+            <div style="background-color: #FFFFFF; border: 2px dashed #1B4332; border-radius: 10px; padding: 18px; text-align: center; margin: 20px 0;">
+              <span style="font-family: monospace; font-size: 32px; font-weight: 800; letter-spacing: 6px; color: #1B4332;">
+                ${otp}
+              </span>
+            </div>
+            <p style="color: #4A5568; font-size: 12px;">This code will expire in <b>5 minutes</b>.</p>
+            <p style="color: #718096; font-size: 12px;">If you didn't request this code, please disregard this email.</p>
+            <hr style="border: 0; border-top: 1px solid #E8DFD1; margin: 20px 0;" />
+            <p style="color: #A0AEC0; font-size: 11px; text-align: center; margin: 0;">
+              Automated message from Sthitih Auth. Please do not reply directly to this email.
+            </p>
+          </div>
+        `
+      });
+    } catch (mailErr) {
+      console.error("⚠️ [IAM-SMTP-ERROR] Failed to send OTP email:", mailErr);
+      return res.status(503).json({
+        success: false,
+        message: "Server is busy, please try again later."
+      });
+    }
+
     return res.json({
       success: true,
       message: "OTP sent to your registered email"
@@ -394,49 +457,53 @@ oauthLogin: async (req, res) => {
         expiresAt: expires
       });
 
-      // Send email using existing nodemailer transporter
-      const transporter = nodemailer.createTransport({
-        service: "gmail",
-        auth: {
-          user: process.env.EMAIL,
-          pass: process.env.EMAIL_PASS
-        }
-      });
+      // Send email using dynamic SMTP transporter
+      const transporter = getIamTransporter();
+      const fromAddress = getIamFromAddress();
 
-      await transporter.sendMail({
-        from: `"STHITIH Auth" <${process.env.EMAIL}>`,
-        to: user.email,
-        subject: "STHITIH Password Reset Code",
-        html: `
-          <div style="font-family: 'Helvetica Neue', Arial, sans-serif; padding: 28px; background-color: #FAF3E5; color: #2C1810; border-radius: 12px; max-width: 540px; margin: auto;">
-            <div style="text-align: center; margin-bottom: 24px;">
-              <h2 style="color: #2C1810; margin: 0; font-size: 24px; letter-spacing: 1px;">STHITIH</h2>
-              <p style="color: #8B5A2B; margin: 4px 0 0 0; font-size: 14px;">Password Reset Request</p>
-            </div>
-            <div style="background-color: #ffffff; padding: 24px; border-radius: 8px; border: 1px solid #E8DCBE; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
-              <p style="font-size: 15px; margin: 0 0 16px 0;">Hello,</p>
-              <p style="font-size: 14px; line-height: 1.5; color: #4A3B32; margin: 0 0 20px 0;">
-                We received a request to reset the password for your STHITIH account. Use the verification code below to proceed:
-              </p>
-              <div style="text-align: center; margin: 24px 0;">
-                <span style="font-size: 32px; font-weight: bold; letter-spacing: 6px; color: #8B5A2B; background: #FAF3E5; padding: 12px 24px; border-radius: 8px; display: inline-block; border: 1px dashed #C66B3D;">
+      if (!transporter || !fromAddress) {
+        console.error("⚠️ [IAM-SMTP-CONFIG] SMTP credentials not configured in environment variables.");
+        return res.status(503).json({
+          success: false,
+          message: "Server is busy, please try again later."
+        });
+      }
+
+      try {
+        await transporter.sendMail({
+          from: fromAddress,
+          to: user.email,
+          subject: "Your Sthitih Password Reset Code",
+          html: `
+            <div style="font-family: Arial, sans-serif; padding: 24px; max-width: 520px; margin: auto; border: 1px solid #E8DFD1; border-radius: 12px; background-color: #FAF8F5;">
+              <div style="text-align: center; margin-bottom: 20px;">
+                <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; font-weight: bold; background: #1B4332; color: #FFFFFF; padding: 3px 10px; border-radius: 20px;">
+                  Security • No-Reply
+                </span>
+                <h2 style="color: #1B4332; margin: 12px 0 4px 0;">STHITIH Password Reset</h2>
+              </div>
+              <p style="color: #2D3748; font-size: 14px;">We received a request to reset the password for your STHITIH account. Use the verification code below to proceed:</p>
+              <div style="background-color: #FFFFFF; border: 2px dashed #1B4332; border-radius: 10px; padding: 18px; text-align: center; margin: 20px 0;">
+                <span style="font-family: monospace; font-size: 32px; font-weight: 800; letter-spacing: 6px; color: #1B4332;">
                   ${otp}
                 </span>
               </div>
-              <p style="font-size: 13px; color: #7A6B63; margin: 0 0 8px 0; text-align: center;">
-                This code will expire in <b>10 minutes</b>.
-              </p>
-
-              <p style="font-size: 13px; color: #9A8B83; margin: 16px 0 0 0; text-align: center;">
-                If you didn't request a password reset, you can safely ignore this email.
+              <p style="color: #4A5568; font-size: 12px;">This code will expire in <b>10 minutes</b>.</p>
+              <p style="color: #718096; font-size: 12px;">If you didn't request a password reset, you can safely ignore this email.</p>
+              <hr style="border: 0; border-top: 1px solid #E8DFD1; margin: 20px 0;" />
+              <p style="color: #A0AEC0; font-size: 11px; text-align: center; margin: 0;">
+                Automated message from Sthitih Auth. Please do not reply directly to this email.
               </p>
             </div>
-            <div style="text-align: center; margin-top: 20px; font-size: 12px; color: #8B5A2B;">
-              © ${new Date().getFullYear()} STHITIH. All rights reserved.
-            </div>
-          </div>
-        `
-      });
+          `
+        });
+      } catch (mailErr) {
+        console.error("⚠️ [IAM-SMTP-ERROR] Failed to send password reset email:", mailErr);
+        return res.status(503).json({
+          success: false,
+          message: "Server is busy, please try again later."
+        });
+      }
 
       return res.json({
         success: true,
