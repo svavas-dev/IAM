@@ -1,5 +1,6 @@
 const Users = require("./users");
 const teamsprofile = require("./teamsprofile");
+const mentorsprofile = require("./mentorsprofile");
 const OTP = require("./otp");
 const PasswordResetLog = require("./passwordResetLog");
 const EnterpriseMembership = require("./memberships");
@@ -15,6 +16,20 @@ Users.hasOne(teamsprofile, {
 });
 
 teamsprofile.belongsTo(Users, {
+  foreignKey: "userId",
+  as: "user"
+});
+
+// =========================
+// Mentor Profile
+// =========================
+
+Users.hasOne(mentorsprofile, {
+  foreignKey: "userId",
+  as: "mentorProfile"
+});
+
+mentorsprofile.belongsTo(Users, {
   foreignKey: "userId",
   as: "user"
 });
@@ -54,6 +69,7 @@ EventMembership.belongsTo(Users, {
 module.exports = {
   Users,
   teamsprofile,
+  mentorsprofile,
   OTP,
   PasswordResetLog,
   EnterpriseMembership,

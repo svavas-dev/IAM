@@ -233,13 +233,22 @@ const updateMyProfile = async (req, res) => {
       "lastname",
       "username",
       "country",
+      "state",
+      "city",
       "pincode",
       "gender",
+      "contact_number",
+      "primary_discipline",
       "institute",
       "course",
+      "department",
+      "academic_year",
       "yearofpassing",
       "about",
       "skills",
+      "domain_expertise",
+      "languages",
+      "project_experience",
       "links",
       "profilePhoto",
     ];
@@ -252,15 +261,33 @@ const updateMyProfile = async (req, res) => {
       }
     }
 
+    // Profile photo size validation (500 KB limit ~ 700 KB in Base64)
+    if (updateData.profilePhoto && typeof updateData.profilePhoto === 'string' && updateData.profilePhoto.startsWith('data:image')) {
+      const approximateSizeInBytes = (updateData.profilePhoto.length * 3) / 4;
+      if (approximateSizeInBytes > 512000) {
+        return res.status(400).json({
+          success: false,
+          message: "Profile photo exceeds the 500 KB maximum limit.",
+        });
+      }
+    }
+
     // 🔍 Find profile
-    const profile = await TeamsProfile.findOne({
+    let profile = await TeamsProfile.findOne({
       where: { userId },
     });
 
     if (!profile) {
-      return res.status(404).json({
-        success: false,
-        message: "Profile not found",
+      profile = await TeamsProfile.create({
+        userId,
+        Firstname: req.body.Firstname || req.body.firstname || 'User',
+        lastname: req.body.lastname || req.body.Lastname || '',
+        ...updateData
+      });
+      return res.status(200).json({
+        success: true,
+        message: "Profile created successfully",
+        data: profile,
       });
     }
 

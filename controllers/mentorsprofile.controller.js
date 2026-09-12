@@ -107,28 +107,43 @@ const getProfileByUserId = async (req, res) => {
 
 const updateMyProfile = async (req, res) => {
   try {
-
     const userId = req.user.id;
 
     const allowedFields = [
+      "mentor_type",
       "Firstname",
       "middlename",
       "lastname",
-
-      "city",
-      "state",
-      "country",
-
       "gender",
-
-      "organization",
-      "designation",
-
-      "entrpreneurhsip_exp",
-
-      "area_of_expertise",
-
+      "contact_number",
+      "country",
+      "state",
+      "city",
+      "pincode",
+      "about",
+      "primary_discipline",
       "yearsofexperience",
+      "years_of_experience",
+      "areas_of_expertise",
+      "area_of_expertise",
+      "mentorship_areas",
+      "links",
+      "profilePhoto",
+
+      // Faculty Mentor fields
+      "institution",
+      "department",
+      "highest_qualification",
+      "emp_id",
+      "publications",
+
+      // Industry Mentor fields
+      "organization",
+      "industry_sector",
+      "designation",
+      "company_location",
+      "entrpreneurhsip_exp",
+      "key_achievements",
     ];
 
     const updateData = {};
@@ -139,6 +154,22 @@ const updateMyProfile = async (req, res) => {
       }
     }
 
+    // Support years_of_experience alias
+    if (updateData.years_of_experience !== undefined && updateData.yearsofexperience === undefined) {
+      updateData.yearsofexperience = Number(updateData.years_of_experience) || 0;
+    }
+
+    // Profile photo size validation (500 KB limit ~ 700 KB in Base64)
+    if (updateData.profilePhoto && typeof updateData.profilePhoto === 'string' && updateData.profilePhoto.startsWith('data:image')) {
+      const approximateSizeInBytes = (updateData.profilePhoto.length * 3) / 4;
+      if (approximateSizeInBytes > 512000) {
+        return res.status(400).json({
+          success: false,
+          message: "Profile photo exceeds the 500 KB maximum limit.",
+        });
+      }
+    }
+
     let profile = await MentorsProfile.findOne({
       where: { userId }
     });
@@ -146,11 +177,11 @@ const updateMyProfile = async (req, res) => {
     /* --------------------------------------------
        FIRST TIME PROFILE CREATION
     --------------------------------------------- */
-
     if (!profile) {
-
       profile = await MentorsProfile.create({
         userId,
+        Firstname: req.body.Firstname || req.body.firstname || 'Mentor',
+        lastname: req.body.lastname || req.body.Lastname || '',
         ...updateData
       });
 
@@ -164,6 +195,10 @@ const updateMyProfile = async (req, res) => {
     /* --------------------------------------------
        UPDATE EXISTING PROFILE
     --------------------------------------------- */
+    // PERMANENT LOCK: Once mentor_type is set, it cannot be changed later while editing
+    if (profile.mentor_type && (profile.mentor_type === 'faculty' || profile.mentor_type === 'industry')) {
+      delete updateData.mentor_type;
+    }
 
     await profile.update(updateData);
 
@@ -174,11 +209,7 @@ const updateMyProfile = async (req, res) => {
     });
 
   } catch (err) {
-
-    console.error(
-      "Update mentor profile error:",
-      err
-    );
+    console.error("Update mentor profile error:", err);
 
     return res.status(500).json({
       success: false,

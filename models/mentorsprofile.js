@@ -13,6 +13,11 @@ const mentors_profile = sequelize.define(
             },
             onDelete: "CASCADE",
         },
+        mentor_type: {
+            type: datatypes.ENUM("faculty", "industry"),
+            allowNull: false,
+            defaultValue: "industry",
+        },
         Firstname: {
             type: datatypes.STRING,
             allowNull: false,
@@ -25,54 +30,110 @@ const mentors_profile = sequelize.define(
             type: datatypes.STRING,
             allowNull: false,
         },
-
-        
-
-
-    
-        city: {
-            type: datatypes.STRING,
-            allowNull: false,
+        gender: {
+            type: datatypes.ENUM('MALE', 'FEMALE', 'OTHER', 'PREFER_NOT_TO_SAY'),
+            allowNull: true,
         },
-        state: {
+        contact_number: {
             type: datatypes.STRING,
-            allowNull: false,
+            allowNull: true,
         },
         country: {
             type: datatypes.STRING,
-            allowNull: false,
+            allowNull: true,
         },
- 
-        gender: {
-            type: datatypes.ENUM('MALE', 'FEMALE', 'OTHER'),
-            allowNull: false,
-        },
-
-        organization: {
+        state: {
             type: datatypes.STRING,
-            allowNull: false
+            allowNull: true,
         },
-        designation: {
+        city: {
             type: datatypes.STRING,
-            allowNull: false
+            allowNull: true,
         },
-        entrpreneurhsip_exp: {
-            type: datatypes.ENUM("Self-Startup", "Other-Startup"),
-            allowNull: false
-        },
-        area_of_expertise: {
+        pincode: {
             type: datatypes.STRING,
-            allowNull: false
+            allowNull: true,
+        },
+        about: {
+            type: datatypes.TEXT,
+            allowNull: true,
+        },
+        primary_discipline: {
+            type: datatypes.STRING,
+            allowNull: true,
         },
         yearsofexperience: {
             type: datatypes.INTEGER,
-            allowNull: false
-        }
+            allowNull: true,
+        },
+        areas_of_expertise: {
+            type: datatypes.JSON,
+            allowNull: true,
+        },
+        area_of_expertise: {
+            type: datatypes.STRING,
+            allowNull: true,
+        },
+        mentorship_areas: {
+            type: datatypes.JSON,
+            allowNull: true,
+        },
+        links: {
+            type: datatypes.JSON,
+            allowNull: true,
+        },
+        profilePhoto: {
+            type: datatypes.TEXT('long'),
+            allowNull: true,
+        },
+
+        // Faculty Mentor Specific Fields
+        institution: {
+            type: datatypes.STRING,
+            allowNull: true,
+        },
+        department: {
+            type: datatypes.STRING,
+            allowNull: true,
+        },
+        highest_qualification: {
+            type: datatypes.STRING,
+            allowNull: true,
+        },
+        emp_id: {
+            type: datatypes.STRING,
+            allowNull: true,
+        },
+        publications: {
+            type: datatypes.TEXT,
+            allowNull: true,
+        },
+
+        // Industry Mentor Specific Fields
+        organization: {
+            type: datatypes.STRING,
+            allowNull: true,
+        },
+        industry_sector: {
+            type: datatypes.STRING,
+            allowNull: true,
+        },
+        designation: {
+            type: datatypes.STRING,
+            allowNull: true,
+        },
+        company_location: {
+            type: datatypes.STRING,
+            allowNull: true,
+        },
+        entrpreneurhsip_exp: {
+            type: datatypes.STRING,
+            allowNull: true,
+        },
+        key_achievements: {
+            type: datatypes.TEXT,
+            allowNull: true,
+        },
     },);
 
 module.exports = mentors_profile;
-
-
-
-
-

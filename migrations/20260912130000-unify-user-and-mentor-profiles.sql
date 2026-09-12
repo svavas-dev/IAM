@@ -1,0 +1,4 @@
+-- [DEPRECATED / REMOVED]
+-- This raw SQL file is no longer needed.
+-- All schema changes are handled by the Sequelize migration:
+-- IAM/migrations/20260912130000-unify-user-and-mentor-profiles.js

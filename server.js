@@ -17,6 +17,7 @@ const app = express();
 // =========================================================
 
 const sequelize = require("./config/db");
+const syncProfilesSchema = require("./config/syncProfilesSchema");
 console.log(sequelize ? "DB loaded ✅" : "❌");
 
 // =========================================================
@@ -172,9 +173,8 @@ app.use((err, req, res, next) => {
     await sequelize.authenticate();
     console.log("✓ Database connected");
 
-    // Development only
-    // await sequelize.sync({ alter: true });
-    // console.log("✓ Models synced");
+    // Automatically ensure profile columns exist
+    await syncProfilesSchema(sequelize);
 
     const PORT = process.env.PORT || 3000;
 
