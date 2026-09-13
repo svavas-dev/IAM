@@ -2,6 +2,7 @@ const bcrypt = require("bcryptjs");
 const { Op } = require("sequelize");
 const Users = require("../models/users");
 const TeamsProfile = require("../models/teamsprofile");
+const MentorsProfile = require("../models/mentorsprofile");
 const TeamSignupSchema = require("../validation/teamsprofile.validation");
 
 const sequelize = require("../config/db");
@@ -201,12 +202,26 @@ const getProfileByUserId = async (req, res) => {
   try {
     const { userId } = req.params;
 
-    const [profile, user] = await Promise.all([
+    let [profile, user] = await Promise.all([
       TeamsProfile.findOne({ where: { userId } }),
-      Users.findByPk(userId, { attributes: ["email"] }),
+      Users.findByPk(userId, { attributes: ["id", "email"] }),
     ]);
 
     if (!profile) {
+      profile = await MentorsProfile.findOne({ where: { userId } });
+    }
+
+    if (!profile) {
+      if (user) {
+        return res.json({
+          userId: user.id,
+          email: user.email,
+          Firstname: user.email.split("@")[0],
+          lastname: "",
+          display_name: user.email.split("@")[0],
+          is_profile_complete: false,
+        });
+      }
       return res.status(404).json({ message: "Profile not found" });
     }
 
