@@ -144,6 +144,7 @@ app.use("/api/auth", authRoutes);
 app.use("/auth", authRoutes);
 app.use("/api/teamsprofile", teamsProfileRoutes);
 app.use("/api/mentorsprofile", mentorsProfileRoutes);
+app.use("/api/mentor", mentorsProfileRoutes);
 
 app.use(
   "/api-docs",
