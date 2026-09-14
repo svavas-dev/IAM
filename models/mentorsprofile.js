@@ -1,6 +1,7 @@
 const sequelize = require("../config/db");
 const datatypes = require("sequelize");
 const Users = require("./users");
+
 const mentors_profile = sequelize.define(
     "mentors_profile",
     {
@@ -64,10 +65,6 @@ const mentors_profile = sequelize.define(
         },
         yearsofexperience: {
             type: datatypes.INTEGER,
-            allowNull: true,
-        },
-        areas_of_expertise: {
-            type: datatypes.JSON,
             allowNull: true,
         },
         area_of_expertise: {
@@ -134,6 +131,7 @@ const mentors_profile = sequelize.define(
             type: datatypes.TEXT,
             allowNull: true,
         },
-    },);
+    }
+);
 
 module.exports = mentors_profile;

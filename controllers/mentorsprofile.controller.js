@@ -44,9 +44,13 @@ const getMyProfile = async (req, res) => {
       });
     }
 
+    const profileJson = profile.toJSON();
     return res.status(200).json({
       email: user?.email || null,
-      ...profile.toJSON()
+      ...profileJson,
+      areas_of_expertise: profileJson.area_of_expertise
+        ? (profileJson.area_of_expertise.includes(',') ? profileJson.area_of_expertise.split(',').map((s) => s.trim()) : [profileJson.area_of_expertise])
+        : []
     });
 
   } catch (err) {
@@ -83,9 +87,13 @@ const getProfileByUserId = async (req, res) => {
       });
     }
 
+    const profileJson = profile.toJSON();
     return res.status(200).json({
       email: user?.email || null,
-      ...profile.toJSON()
+      ...profileJson,
+      areas_of_expertise: profileJson.area_of_expertise
+        ? (profileJson.area_of_expertise.includes(',') ? profileJson.area_of_expertise.split(',').map((s) => s.trim()) : [profileJson.area_of_expertise])
+        : []
     });
 
   } catch (err) {
@@ -155,8 +163,21 @@ const updateMyProfile = async (req, res) => {
     }
 
     // Support years_of_experience alias
-    if (updateData.years_of_experience !== undefined && updateData.yearsofexperience === undefined) {
-      updateData.yearsofexperience = Number(updateData.years_of_experience) || 0;
+    if (updateData.years_of_experience !== undefined) {
+      if (updateData.yearsofexperience === undefined) {
+        updateData.yearsofexperience = Number(updateData.years_of_experience) || 0;
+      }
+      delete updateData.years_of_experience;
+    }
+
+    // Support areas_of_expertise alias
+    if (updateData.areas_of_expertise !== undefined) {
+      if (updateData.area_of_expertise === undefined) {
+        updateData.area_of_expertise = Array.isArray(updateData.areas_of_expertise)
+          ? updateData.areas_of_expertise.join(', ')
+          : String(updateData.areas_of_expertise);
+      }
+      delete updateData.areas_of_expertise;
     }
 
     // Profile photo size validation (500 KB limit ~ 700 KB in Base64)
